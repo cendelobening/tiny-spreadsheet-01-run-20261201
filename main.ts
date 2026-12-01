@@ -1,4 +1,5 @@
 import{readdirSync,readFileSync,writeFileSync,mkdirSync}from'node:fs';
+const{MAKEFUN_INPUT_DIR:I='/input',MAKEFUN_OUTPUT_DIR:O='/output'}=process.env;
 process.umask(0);
 const Q={e:'#DIV/0!'},V={e:'#VALUE!'},R={e:'#REF!'},N={e:'#NAME?'},A={e:'#N/A'},U={e:'#NUM!'},C={e:'#CIRC!'},E=v=>v&&v.e,FI=x=>isFinite(x)?x:U;
 const TN=v=>typeof v=='number'?v:v==null?0:E(v)?v:typeof v=='boolean'?v?1:0:(s=>{s=s.trim();let p=s.endsWith('%');if(p)s=s.slice(0,-1);return s==''||isNaN(+s)?V:+s/(p?100:1)})(v);
@@ -11,17 +12,17 @@ const TK=s=>{let o=[];TR.lastIndex=0;while(TR.lastIndex<s.length){let m=TR.exec(
 const PA=s=>{let t=TK(s),i=0,D=[],is=v=>t[i]==v,xp=v=>{if(!is(v))throw 0;i++};
 const LV=['<>=<=','&','+-','*/','^',[]];
 const ex=l=>{let a=l>3?pr():ex(l+1);while(LV[l].includes(t[i])){let o=t[i++];a=[7,o,a,ex(l+1)]}return a};
-const pr=()=>{let x=t[i++],a;if(x==null)throw 0;if(x=='-'||x=='+')a=[4,x,pr()];else if(typeof x=='number')a=[0,x];else if(x[0]=='"')a=[0,x.slice(1,-1)];else if(x[0]=='r'){let p=x.slice(1).split(':'),c=p[0].charCodeAt(0)-64,r=+p[0].slice(1);if(!p[1]){D.push([c,r]);a=[1,c,r]}else{let d=p[1].charCodeAt(0)-64,e=+p[1].slice(1);D.push([c,r,d,e]);a=[2,c,r,d,e]}}else if(x=='('){a=ex(0);xp(')')}else if(is('(')){i++;let b=[];while(!is(')')){b.push(ex(0));if(is(','))i++;else break}xp(')');a=[6,x,b]}else a=x=='TRUE'?[0,!0]:x=='FALSE'?[0,!1]:[3,x];while(is('%')){i++;a=[5,a]}return a};
+const pr=()=>{let x=t[i++],a;if(x==null)throw 0;if(x=='-'||x=='+')a=[4,x,pr()];else if(typeof x=='number')a=[0,x];else if(x[0]=='"')a=[0,x.slice(1,-1)];else if(x[0]=='r'){let p=x.slice(1).split(':'),c=p[0].charCodeAt(0)-64,r=+p[0].slice(1);if(!p[1])D.push(a=[1,c,r]);else{let d=p[1].charCodeAt(0)-64,e=+p[1].slice(1);D.push(a=[2,c,r,d,e])}}else if(x=='('){a=ex(0);xp(')')}else if(is('(')){i++;let b=[];while(!is(')')){b.push(ex(0));if(is(','))i++;else break}xp(')');a=[6,x,b]}else a=x=='TRUE'?[0,!0]:x=='FALSE'?[0,!1]:[3,x];while(is('%')){i++;a=[5,a]}return a};
 let r=ex(0);if(i<t.length)throw 0;return[r,D]};
 const CO=s=>s[0]=="'"?s.slice(1):s=='TRUE'?!0:s=='FALSE'?!1:s==+s?+s:s;
 const FM=v=>E(v)?v.e:typeof v=='boolean'?v?'TRUE':'FALSE':typeof v=='string'?'"'+v+'"':''+v;
-for(const id of readdirSync('/input')){
-let p='/input/'+id,q='/output/'+id,at={};
+for(const id of readdirSync(I)){
+let p=I+'/'+id,q=O+'/'+id,at={};
 for(const l of readFileSync(p+'/workbook.txt','utf8').trim().split('\n')){let[k,s]=l.split('\t'),c=k.charCodeAt(0)-64,r=+k.slice(1),g=s[0]=='=',w=g?PA(s.slice(1)):[CO(s),0];at[r*32+c]={k,c,r,f:g,a:w[0],d:w[1]}}
 let F=Object.values(at).filter(x=>x.f);
-for(const x of F){x.e=[];for(const d of x.d){if(d.length==2){let g=at[d[1]*32+d[0]];g?.f&&x.e.push(g)}else for(const g of F)g.c>=d[0]&&g.c<=d[2]&&g.r>=d[1]&&g.r<=d[3]&&x.e.push(g)}}
+for(const x of F){x.e=[];for(const d of x.d){if(d[0]==1){let g=at[d[2]*32+d[1]];g?.f&&x.e.push(g)}else for(const g of F)g.c>=d[1]&&g.c<=d[3]&&g.r>=d[2]&&g.r<=d[4]&&x.e.push(g)}}
 for(const x of F){let s=[x],R=y=>{for(const z of y.e)if(z==x)x.i=1;else if(!s.includes(z))s.push(z),R(z)};R(x)}
-const CV=(c,r)=>{let x=at[r*32+c];if(!x||!x.f)return x?x.a:null;if(x.i)return C;return x.v??(x.v=EV(x.a)??0)};
+const CV=(c,r)=>{let x=at[r*32+c];if(!x||!x.f)return x&&x.a;if(x.i)return C;return x.v??(x.v=EV(x.a)??0)};
 const RC=n=>n[0]==1?[n[1],n[2],n[1],n[2]]:n[0]==2?n.slice(1):null;
 const CL=([a,b,c,d])=>{let o=[];for(let r=b;r<=d;r++)for(let x=a;x<=c;x++)o.push(CV(x,r));return o};
 const LK=(v,q,t)=>{let f=-1;for(let k=0;k<=q[3]-q[1];k++){let x=CV(q[0],q[1]+k);if(x==null||E(x))continue;let o=OR(x,v);if(!t){if(!o)return k}else if(t==1?o<=0:o>=0)f=k;else break}return f};
